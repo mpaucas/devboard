@@ -1,0 +1,47 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-devboard}
+      POSTGRES_USER: ${POSTGRES_USER:-devboard}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-devboard}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-devboard} -d ${POSTGRES_DB:-devboard}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    ports:
+      - "5432:5432"
+
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__Default: Host=db;Port=5432;Database=${POSTGRES_DB:-devboard};Username=${POSTGRES_USER:-devboard};Password=${POSTGRES_PASSWORD:-devboard}
+      Database__AutoMigrate: "true"
+      Database__SeedDemoData: "true"
+      Jwt__Key: ${JWT_KEY:?Define JWT_KEY en .env}
+      Jwt__Issuer: devboard
+      Jwt__Audience: devboard-web
+      Cors__AllowedOrigins__0: http://localhost:3000
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+
+  web:
+    build:
+      context: frontend
+    depends_on:
+      - api
+    ports:
+      - "3000:80"
+
+volumes:
+  db-data:
