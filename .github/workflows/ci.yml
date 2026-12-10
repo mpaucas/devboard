@@ -2,7 +2,7 @@
 
 on:
   push:
-    branches: [master]
+    branches: [main]
   pull_request:
 
 jobs:
@@ -72,4 +72,5 @@ jobs:
 
       - name: Build web image
         run: docker build -t devboard-web:ci frontend
+
 
